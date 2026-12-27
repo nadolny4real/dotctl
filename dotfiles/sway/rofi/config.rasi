@@ -2,6 +2,7 @@ configuration {
     show-icons: true;
     display-drun: "Aplicativos";
     font: "JetBrainsMono Nerd Font 12";
+    me-accept-entry: "MousePrimary";
 }
 
 @import "colors.rasi"
