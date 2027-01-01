@@ -109,6 +109,7 @@ run_step thinkpad-config 'pacote-python pacote-libxkbcommon' install_hyprland_do
 # Só publique a entrada da sessão quando seus scripts e comandos estiverem prontos.
 run_step hyprland-config 'hyprland-versao desktop-config wallpaper-config lock-config hypridle-config hyprsunset-config pacote-thunar pacote-grim pacote-slurp pacote-wl-clipboard pacote-libnotify pacote-brightnessctl pacote-wireplumber pacote-xdg-utils pacote-gtk3' install_hyprland_dotfiles "$config_dir" \
     hypr/modules/appearance.lua hypr/modules/bindings.lua hypr/modules/session.lua hypr/modules/input.lua hypr/hyprland.lua
+run_step clipboard-history 'hyprland-config pacote-cliphist pacote-wl-clipboard' python3 "$project_dir/tools/clipboard-history.py" install --repo "$project_dir" --desktop hyprland
 
 run_step sddm-tema 'pacote-python pacote-sddm pacote-qt6-svg pacote-qt6-virtualkeyboard pacote-qt6-multimedia-ffmpeg pacote-xorg-server wallpaper-pack' \
     install_astronaut "$wallpaper_dir/wallpapers/613342.jpg"

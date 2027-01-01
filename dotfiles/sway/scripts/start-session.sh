@@ -25,7 +25,12 @@ fi
 if ! pgrep -u "$UID" -f "brightness-daemon.py" >/dev/null; then
     python3 "$root/waybar/scripts/brightness-daemon.py" & pids+=("$!")
 fi
-wl-paste --watch cliphist store & pids+=("$!")
+helper="${XDG_BIN_HOME:-$HOME/.local/bin}/rice-clipboard-history"
+if [[ -x $helper ]]; then
+    wl-paste --watch "$helper" capture & pids+=("$!")
+else
+    wl-paste --watch cliphist store & pids+=("$!")
+fi
 waybar -c "$root/waybar/config.jsonc" -s "$root/waybar/style.css" &
 pids+=("$!")
 printf '%s\n' "$!" > "$runtime/waybar.pid"

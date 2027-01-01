@@ -12,7 +12,7 @@ Uso: dot <comando> [opções]
 
 Comandos:
   update                  Atualiza o repo (pull fast-forward) e instala pacotes
-                          faltantes. Não aplica/substitui configs locais.
+                          faltantes; atualiza apenas a integração do clipboard.
   apply [--desktop auto|hyprland|sway|both]
                           Aplica configs do repo nesta máquina (com backup) e
                           instala pacotes faltantes. Use após revisar a prévia.
@@ -147,16 +147,28 @@ parse_desktop_arg() {
 }
 
 cmd_update() {
-    local desktop=auto
+    local desktop=auto current_script script_before script_after
     parse_desktop_arg "$@"
     require_user
     resolve_repo
+    current_script=${BASH_SOURCE[0]}
+    script_before=$(sha256sum -- "$current_script" | cut -d' ' -f1)
     log "Repositório: $repo"
-    pull_repo
+    if [[ ${RICE_DOT_REEXEC_AFTER_PULL:-0} != 1 ]]; then
+        pull_repo
+        script_after=$(sha256sum -- "$repo/dot" | cut -d' ' -f1)
+        if [[ $script_before != "$script_after" ]]; then
+            install_self
+            log "O comando dot mudou no pull; continuando com a versão atualizada..."
+            RICE_DOT_REEXEC_AFTER_PULL=1 exec bash "$repo/dot" update --desktop "$desktop" --repo "$repo"
+        fi
+    fi
     log "Verificando pacotes declarados pelo repo..."
     install_missing_packages "$desktop"
+    log "Atualizando a integração de histórico do clipboard..."
+    python3 "$repo/tools/clipboard-history.py" install --repo "$repo" --desktop "$desktop"
     install_self
-    log "Atualização concluída. Configurações locais não foram alteradas."
+    log "Atualização concluída. Só a integração do clipboard foi aplicada às configurações locais."
 }
 
 cmd_apply() {
@@ -170,8 +182,10 @@ cmd_apply() {
     install_missing_packages "$desktop"
     log "Aplicando configurações (com backup)..."
     python3 "$repo/tools/sync-configs.py" apply --desktop "$desktop" --apply
+    log "Configurando o histórico compartilhado do clipboard..."
+    python3 "$repo/tools/clipboard-history.py" install --repo "$repo" --desktop "$desktop"
     install_self
-    log "Aplicação concluída. Reinicie a sessão para carregar processos atualizados."
+    log "Aplicação concluída. O clipboard foi ativado na sessão atual; outras configurações carregam no próximo login."
 }
 
 cmd_check() {

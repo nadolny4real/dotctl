@@ -12,9 +12,11 @@ case "${1:-}" in
         grim -g "$region" - | wl-copy
         notify-send "Captura de tela" "Região copiada para a área de transferência" ;;
     clipboard)
-        selection=$(cliphist list | rofi -config "$root/rofi/config.rasi" -dmenu -i -no-custom -p 'Histórico de cópia') || exit 0
+        helper="${XDG_BIN_HOME:-$HOME/.local/bin}/rice-clipboard-history"
+        [[ -x $helper ]] || exit 0
+        selection=$("$helper" list | rofi -config "$root/rofi/config.rasi" -dmenu -i -no-custom -p 'Histórico de cópia') || exit 0
         [[ -n $selection ]] || exit 0
-        printf '%s\n' "$selection" | cliphist decode | wl-copy ;;
+        "$helper" copy "$selection" ;;
     power)
         choice=$(printf '%s\n' Bloquear Sair Reiniciar Desligar |
             rofi -config "$root/rofi/config.rasi" -dmenu -no-custom -p Energia) || exit 0

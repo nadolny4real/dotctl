@@ -80,12 +80,14 @@ command("SUPER + SHIFT + W", wallpaper_script .. "menu", "Escolher wallpaper")
 command("SUPER + period", wallpaper_script .. "next", "Próximo wallpaper")
 command("SUPER + comma", wallpaper_script .. "prev", "Wallpaper anterior")
 
--- Escolhe um item e o coloca na área de transferência para colar com Ctrl + V.
+-- Escolhe um item do histórico compartilhado e mantém seu tipo MIME.
 command(
 	"SUPER + V",
 	[[
-    selection=$(cliphist list | rofi -dmenu -i -no-custom -p 'Histórico de cópia') &&
-    [ -n "$selection" ] && printf '%s\n' "$selection" | cliphist decode | wl-copy
+    helper="${XDG_BIN_HOME:-$HOME/.local/bin}/rice-clipboard-history"
+    [ -x "$helper" ] || exit 0
+    selection=$("$helper" list | rofi -dmenu -i -no-custom -p 'Histórico de cópia') || exit 0
+    [ -n "$selection" ] && "$helper" copy "$selection"
 ]],
 	"Histórico de cópia"
 )

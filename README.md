@@ -132,7 +132,7 @@ bash install.sh --desktop sway
 | SDDM | Japanese Aesthetic com `613342.jpg` e textos brancos |
 | Integração | Agente Polkit, portais GTK/Hyprland e áudio PipeWire |
 | Programas | Firefox padrão, Discord, Obsidian, OpenCode, CMake, Flatpak e YTMDesktop |
-| Comando `dot` | `dot update` para pull + instalação de pacotes faltantes (sem aplicar configs locais) |
+| Comando `dot` | `dot update` para pull + pacotes faltantes + integração compartilhada do clipboard |
 
 **Detalhes:**
 - A instalação inclui o Nordic via HTTPS. Gruvbox, Catppuccin e Solitude usam temas GTK gerados pelas mesmas paletas do rice.
@@ -249,7 +249,7 @@ Se você já usa outra configuração do keyd, adicione `capslock = esc` e `esc 
 O repo tem um único comando de manutenção: `dot`.
 
 ```bash
-dot update                 # pull + instala pacotes faltantes (sem mexer em configs locais)
+dot update                 # pull + pacotes faltantes + integração do clipboard
 dot check                  # prévia do que seria aplicado
 dot apply                  # aplica configs do repo (com backup) + instala pacotes faltantes
 dot apply --desktop sway   # aplica para Sway
@@ -260,9 +260,30 @@ dot apply --desktop sway   # aplica para Sway
 - `git pull --ff-only` no repositório;
 - detecta pacotes faltantes declarados pelo repo (`packages/*.txt`, conforme a sessão);
 - instala apenas o que falta com `sudo pacman -Syu --needed -- <pacotes>`;
-- atualiza o próprio comando em `~/.local/bin/dot`.
+- instala o helper de clipboard e altera somente os comandos de histórico do Hyprland/Sway;
+- importa uma vez o histórico local do `cliphist` e registra a pasta no Vaultlink;
+- numa sessão Wayland ativa, reinicia o watcher e recarrega os atalhos do compositor;
+- atualiza o próprio comando em `~/.local/bin/dot` e, se ele mudou no pull, continua a execução com a versão nova.
 
-**Não** aplica configs locais (`~/.config`, `~/.local/share`) e não sobrescreve ajustes da máquina.
+O update não reaplica os outros arquivos de configuração. O helper faz backup dos trechos de clipboard em `~/.local/state/rice-arch/clipboard-history/config-backups/` e preserva o restante dos arquivos locais.
+
+### Histórico de clipboard entre computadores
+
+O atalho `Super + V` mostra o histórico local e o que chegou dos outros peers Vaultlink. O `cliphist` continua usando seu banco local em `~/.cache/cliphist/db`; esse banco não é compartilhado. O helper grava entradas em arquivos separados por máquina dentro de `~/.local/share/rice-arch/clipboard-history/`, evitando que dois `cliphist` escrevam no mesmo banco.
+
+Com Vaultlink já pareado nos dois computadores e estas alterações publicadas na branch remota que o clone acompanha:
+
+1. Atualize a máquina que vai criar o compartilhamento com `dot update`. Na primeira execução, o Vaultlink adiciona a pasta e propaga o share ao peer via SSH.
+2. No outro computador, rode `dot update`. Ele instala os mesmos atalhos e detecta a pasta já compartilhada.
+3. Os históricos locais existentes são importados uma vez; novas cópias aparecem depois que o Vaultlink sincronizar os arquivos.
+
+O `vaultlink share add` usa o mesmo caminho absoluto no peer. Os clones precisam usar o mesmo caminho de usuário, como `/home/nadolny/.local/share/rice-arch/clipboard-history`; se os nomes de usuário forem diferentes, configure `--peer-path` no Vaultlink para o caminho correspondente.
+
+Se `dot update` for executado por SSH, o helper e os arquivos de configuração serão atualizados, mas o watcher novo começa no próximo login gráfico. Em um terminal dentro do Hyprland ou Sway, o update reinicia o watcher e recarrega os atalhos.
+
+Se o `~/.local/bin/dot` instalado no ThinkPad for anterior ao auto-reexec após pull, atualize esse executável uma vez no clone (`git pull --ff-only` e `install -m 755 ./dot ~/.local/bin/dot`). Depois disso, um único `dot update` executa o código recém-baixado.
+
+O conteúdo compartilhado fica legível no disco (JSON com payload em base64; base64 não cifra os dados). Vaultlink protege o transporte entre peers, mas qualquer segredo copiado pode ficar no histórico. O helper respeita `CLIPBOARD_STATE=sensitive` quando `wl-paste` fornece essa marca.
 
 ### `dot apply` (sync de configs, com backup)
 
@@ -426,6 +447,7 @@ O modo nativo exige Hyprland, Kitty, Fish, GTK3, libxkbcommon e desktop-file-uti
 | `lib/` | Etapas da instalação (pacotes, dotfiles, SDDM, integração, etc.) |
 | `dotfiles/` | Configurações versionadas (Hyprland, Sway, Waybar, Rofi, Kitty, Fish, etc.) |
 | `tools/sync-configs.py` | Coleta/aplica dotfiles e calcula pacotes por sessão |
+| `tools/clipboard-history.py` | Importa o histórico local e combina entradas por arquivos no share Vaultlink |
 | `system/` | Configurações de sistema (ex.: keyd) |
 | `tests/` | Regressões e instalação simulada |
 
