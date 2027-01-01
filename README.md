@@ -314,6 +314,7 @@ dot update
 Observações:
 - `~/.local/bin` precisa estar no `PATH` (o script avisa se não estiver).
 - Se o clone não estiver em `~/dotctl`, defina `DOTFILES_REPO=/caminho/do/clone`.
+- Se não houver `~/dotctl`, `dot` também encontra automaticamente `~/ArchHypr_Dotfiles`.
 - Se houver mudanças locais no clone, o `dot update` não força merge (tenta fast-forward e falha com a mensagem do Git se não for possível).
 
 ---

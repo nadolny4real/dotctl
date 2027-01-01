@@ -1,5 +1,8 @@
 function dot --description "Comandos do dotctl"
     set -l repo "$HOME/dotctl"
+    if not test -d "$repo/.git"; and test -d "$HOME/ArchHypr_Dotfiles/.git"
+        set repo "$HOME/ArchHypr_Dotfiles"
+    end
     if set -q DOTFILES_REPO
         set repo "$DOTFILES_REPO"
     end

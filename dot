@@ -4,6 +4,9 @@
 set -euo pipefail
 
 repo_default="$HOME/dotctl"
+if [[ ! -d "$repo_default/.git" && -d "$HOME/ArchHypr_Dotfiles/.git" ]]; then
+    repo_default="$HOME/ArchHypr_Dotfiles"
+fi
 repo="${DOTFILES_REPO:-$repo_default}"
 
 usage() {
